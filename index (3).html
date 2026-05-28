@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="description" content="Onkar Aradhye | Certified Ethical Hacker & Android Developer"/>
+<title>onkar@portfolio:~$</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#00ff41;--g2:#00cc33;--g3:#004d1a;--g4:#001a09;
+  --c:#00eeff;--y:#ffdd00;--r:#ff3355;--o:#ff8800;--p:#cc44ff;
+  --bg:#060d06;--bg2:#0a120a;--bg3:#0e1a0e;--bg4:#111e11;
+  --t:#b8ffcc;--td:#4a7a56;--tb:#1a3a22;
+  --font:'IBM Plex Mono',monospace;
+  --ui:'Rajdhani',sans-serif;
+  --split:480px;
+}
+html,body{height:100%;width:100%;overflow:hidden}
+body{background:var(--bg);color:var(--t);font-family:var(--font);font-size:14px;display:flex;flex-direction:column}
+
+/* ── CRT SCANLINES ── */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.06) 2px,rgba(0,0,0,0.06) 4px);pointer-events:none;z-index:9000}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,0.55) 100%);pointer-events:none;z-index:9001}
+
+/* ── MATRIX CANVAS ── */
+#mx{position:fixed;inset:0;opacity:0.035;pointer-events:none;z-index:1}
+
+/* ── BOOT ── */
+#boot{position:fixed;inset:0;background:#000;z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px}
+#boot-log{font-family:var(--font);font-size:12px;color:var(--g);max-width:680px;width:100%;max-height:80vh;overflow:hidden}
+.bl{display:block;opacity:0;animation:bfade .08s forwards}
+@keyframes bfade{to{opacity:1}}
+.bl.ok{color:var(--g)}.bl.info{color:var(--c)}.bl.dim{color:#336633}.bl.err{color:var(--r)}.bl.warn{color:var(--y)}
+.boot-bar{width:320px;height:3px;background:#111;margin-top:16px;border-radius:1px;overflow:hidden}
+.boot-bar-fill{height:100%;width:0;background:linear-gradient(90deg,var(--g),var(--c));animation:bbar 2.8s ease forwards;animation-delay:.3s}
+@keyframes bbar{to{width:100%}}
+
+/* ── TOP BAR ── */
+#topbar{background:var(--bg3);border-bottom:1px solid var(--g3);padding:0 16px;height:40px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;position:relative;z-index:100}
+.tb-left{display:flex;align-items:center;gap:12px}
+.tb-dots{display:flex;gap:5px}
+.dot{width:11px;height:11px;border-radius:50%}
+.dot.rd{background:#ff5f57}.dot.yw{background:#febc2e}.dot.gn{background:#28c840}
+.tb-title{font-family:var(--font);color:var(--g);font-size:12px;letter-spacing:.5px}
+.tb-right{display:flex;gap:16px;font-family:var(--font);font-size:11px;color:var(--td)}
+.tb-right b{color:var(--g)}
+/* MODE TOGGLE */
+.mode-btns{display:flex;gap:0;border:1px solid var(--g3);border-radius:3px;overflow:hidden;margin:0 16px}
+.mode-btn{padding:3px 14px;font-family:var(--font);font-size:11px;color:var(--td);background:transparent;border:none;cursor:pointer;transition:all .2s;letter-spacing:.5px}
+.mode-btn.active{background:var(--g);color:#000;font-weight:700}
+.mode-btn:hover:not(.active){background:var(--bg4);color:var(--g)}
+
+/* ── LAYOUT ── */
+#app{flex:1;display:flex;overflow:hidden;position:relative;z-index:10}
+
+/* ── TERMINAL PANE ── */
+#term-pane{display:flex;flex-direction:column;flex-shrink:0;border-right:1px solid var(--g3);transition:width .3s ease;overflow:hidden}
+#term-out{flex:1;overflow-y:auto;padding:10px 14px;scroll-behavior:smooth}
+#term-out::-webkit-scrollbar{width:5px}
+#term-out::-webkit-scrollbar-thumb{background:var(--g3);border-radius:2px}
+#input-row{display:flex;align-items:center;padding:6px 14px 10px;border-top:1px solid var(--bg3);flex-shrink:0;gap:0}
+.ps1{white-space:nowrap;flex-shrink:0;font-size:12px}
+.ps1 .u{color:var(--g)}.ps1 .a{color:var(--td)}.ps1 .h{color:var(--c)}.ps1 .p{color:var(--y)}.ps1 .d{color:var(--t)}
+#cmd-input{background:transparent;border:none;outline:none;color:var(--t);font-family:var(--font);font-size:12px;flex:1;padding:0 0 0 6px;caret-color:var(--g);min-width:0}
+#hintbar{padding:3px 14px;background:var(--bg2);border-top:1px solid var(--bg3);font-size:10px;color:var(--td);display:flex;gap:12px;flex-wrap:wrap;flex-shrink:0}
+#hintbar b{color:var(--g)}
+
+/* TERM LINE TYPES */
+.ln{margin-bottom:1px;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.55}
+.ln.cmd{color:var(--g)}.ln.dim{color:var(--td)}.ln.hi{color:var(--c)}.ln.warn{color:var(--y)}.ln.err{color:var(--r)}.ln.ok{color:var(--g)}.ln.sep{color:var(--g3)}.ln.ttl{color:var(--g);font-weight:700}
+.ascii{color:var(--g);font-size:9px;line-height:1.15;font-weight:700;letter-spacing:0}
+
+/* skill bars */
+.sb-row{display:flex;align-items:center;gap:6px;margin:2px 0;padding-left:12px}
+.sb-nm{width:110px;font-size:11px;color:var(--t);flex-shrink:0}
+.sb-track{flex:1;max-width:140px;height:6px;background:var(--bg3);border:1px solid var(--g3);border-radius:0;overflow:hidden}
+.sb-fill{height:100%;background:var(--g);transition:width .7s ease}
+.sb-pct{font-size:11px;color:var(--td);width:30px}
+
+/* proj/cert inline */
+.pb{border:1px solid var(--g3);margin:4px 0;padding:8px 12px;background:var(--bg2)}
+.pb:hover{border-color:var(--g)}
+.pb-title{color:var(--g);font-weight:700;font-size:12px}
+.pb-desc{color:var(--td);font-size:11px;margin:3px 0}
+.pt{display:inline-block;padding:1px 5px;border:1px solid var(--g3);color:var(--c);font-size:10px;margin:2px 1px 0;border-radius:1px}
+.pa{color:var(--y);font-size:11px;text-decoration:underline}
+
+/* ── DIVIDER ── */
+#divider{width:4px;background:var(--g3);cursor:col-resize;flex-shrink:0;position:relative;transition:background .2s}
+#divider:hover,#divider.dragging{background:var(--g)}
+#divider::after{content:'⋮';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--g);font-size:16px;line-height:1}
+
+/* ── UI PANE ── */
+#ui-pane{flex:1;overflow-y:auto;background:var(--bg);display:flex;flex-direction:column;min-width:0}
+#ui-pane::-webkit-scrollbar{width:5px}
+#ui-pane::-webkit-scrollbar-thumb{background:var(--g3);border-radius:2px}
+
+/* NAV TABS */
+.ui-nav{display:flex;border-bottom:1px solid var(--g3);flex-shrink:0;background:var(--bg2);overflow-x:auto}
+.ui-nav::-webkit-scrollbar{display:none}
+.ui-tab{padding:10px 20px;font-family:var(--ui);font-size:13px;font-weight:600;color:var(--td);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;letter-spacing:.5px;transition:all .2s;background:none;border-top:none;border-left:none;border-right:none}
+.ui-tab:hover{color:var(--g);background:var(--bg3)}
+.ui-tab.active{color:var(--g);border-bottom-color:var(--g)}
+
+/* UI SECTIONS */
+.ui-section{display:none;padding:24px}
+.ui-section.active{display:block}
+
+/* HERO */
+.hero-wrap{display:flex;gap:28px;align-items:flex-start;margin-bottom:24px}
+.hero-avatar{position:relative;flex-shrink:0}
+.hero-avatar img{width:110px;height:110px;border-radius:4px;border:2px solid var(--g);object-fit:cover;display:block}
+.hero-avatar::after{content:'';position:absolute;top:6px;left:6px;right:-6px;bottom:-6px;border:1px solid var(--g3);border-radius:4px;z-index:-1}
+.hero-name{font-family:var(--ui);font-size:36px;font-weight:700;color:var(--g);line-height:1;letter-spacing:2px;margin-bottom:6px;text-transform:uppercase}
+.hero-title{font-family:var(--font);font-size:12px;color:var(--c);margin-bottom:12px;letter-spacing:.5px}
+.hero-bio{font-family:var(--font);font-size:12px;color:var(--td);line-height:1.6;max-width:480px}
+.badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.badge{padding:4px 12px;border:1px solid;font-family:var(--font);font-size:11px;border-radius:2px;letter-spacing:.5px}
+.badge.g{border-color:var(--g);color:var(--g)}
+.badge.c{border-color:var(--c);color:var(--c)}
+.badge.y{border-color:var(--y);color:var(--y)}
+.badge.r{border-color:var(--r);color:var(--r)}
+.cta-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.cta{padding:8px 20px;font-family:var(--font);font-size:12px;border-radius:2px;cursor:pointer;transition:all .25s;text-decoration:none;letter-spacing:.5px}
+.cta-p{background:var(--g);color:#000;border:1px solid var(--g);font-weight:700}
+.cta-p:hover{background:transparent;color:var(--g)}
+.cta-s{background:transparent;color:var(--g);border:1px solid var(--g)}
+.cta-s:hover{background:var(--g3)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--g3);border-radius:2px;padding:14px;text-align:center;transition:all .25s}
+.stat-card:hover{border-color:var(--g)}
+.stat-num{font-family:var(--ui);font-size:28px;font-weight:700;color:var(--g);line-height:1}
+.stat-lbl{font-family:var(--font);font-size:10px;color:var(--td);margin-top:4px;letter-spacing:.5px}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.info-row{display:flex;gap:8px;align-items:flex-start;font-family:var(--font);font-size:11px;padding:8px 12px;background:var(--bg2);border:1px solid var(--g3);border-radius:2px}
+.info-key{color:var(--g);min-width:80px;flex-shrink:0}
+.info-val{color:var(--t)}
+
+/* SKILLS UI */
+.skill-section-title{font-family:var(--ui);font-size:14px;font-weight:600;color:var(--c);letter-spacing:1px;margin-bottom:10px;margin-top:16px;padding-bottom:4px;border-bottom:1px solid var(--g3)}
+.skill-section-title:first-child{margin-top:0}
+.ui-skill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.ui-skill-card{background:var(--bg2);border:1px solid var(--g3);border-radius:2px;padding:12px;text-align:center;transition:all .3s;cursor:default}
+.ui-skill-card:hover{border-color:var(--g);background:var(--bg3);transform:translateY(-2px)}
+.sk-icon{font-size:22px;margin-bottom:6px}
+.sk-name{font-family:var(--ui);font-size:12px;font-weight:600;color:var(--t);letter-spacing:.5px;margin-bottom:6px}
+.sk-bar{height:3px;background:var(--bg3);border-radius:0;overflow:hidden;margin-top:4px}
+.sk-bar-fill{height:100%;background:linear-gradient(90deg,var(--g),var(--c));border-radius:0;transition:width .8s ease}
+.ui-skill-card:hover .sk-name{color:var(--g)}
+
+/* PROJECTS UI */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.proj-card{background:var(--bg2);border:1px solid var(--g3);border-radius:2px;overflow:hidden;display:flex;flex-direction:column;transition:all .3s}
+.proj-card:hover{border-color:var(--g);transform:translateY(-3px)}
+.pc-head{padding:12px 16px;border-bottom:1px solid var(--g3);display:flex;align-items:center;gap:10px}
+.pc-type{padding:2px 8px;font-family:var(--font);font-size:10px;border-radius:1px;border:1px solid;letter-spacing:.5px}
+.pc-type.and{color:#28c840;border-color:#28c840;background:rgba(40,200,64,.1)}
+.pc-type.sec{color:var(--r);border-color:var(--r);background:rgba(255,51,85,.1)}
+.pc-type.lnx{color:var(--y);border-color:var(--y);background:rgba(255,221,0,.1)}
+.pc-num{font-family:var(--font);font-size:10px;color:var(--td);margin-left:auto}
+.pc-body{padding:14px 16px;flex:1}
+.pc-body h3{font-family:var(--ui);font-size:15px;font-weight:700;color:var(--g);margin-bottom:6px;letter-spacing:.3px}
+.pc-body p{font-family:var(--font);font-size:11px;color:var(--td);line-height:1.6}
+.pc-foot{padding:10px 16px;border-top:1px solid var(--g3);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.pc-tag{font-family:var(--font);font-size:10px;padding:2px 6px;border:1px solid var(--g3);color:var(--td);border-radius:1px}
+.pc-link{margin-left:auto;color:var(--y);font-family:var(--font);font-size:11px;text-decoration:none;display:flex;align-items:center;gap:4px;transition:.2s}
+.pc-link:hover{color:var(--g)}
+
+/* CERTS UI */
+.cert-list{display:flex;flex-direction:column;gap:12px}
+.cert-card{background:var(--bg2);border:1px solid var(--g3);border-radius:2px;padding:16px 20px;display:flex;align-items:center;gap:16px;transition:.3s}
+.cert-card:hover{border-color:var(--g)}
+.cert-icon{font-size:28px;flex-shrink:0}
+.cert-info{flex:1}
+.cert-name{font-family:var(--ui);font-size:16px;font-weight:700;color:var(--g);margin-bottom:2px}
+.cert-issuer{font-family:var(--font);font-size:11px;color:var(--c);margin-bottom:4px}
+.cert-year{font-family:var(--font);font-size:11px;color:var(--td)}
+.cert-verify{padding:5px 14px;background:transparent;border:1px solid var(--g);color:var(--g);font-family:var(--font);font-size:11px;border-radius:2px;cursor:pointer;transition:.2s;text-decoration:none}
+.cert-verify:hover{background:var(--g);color:#000}
+
+/* CONTACT UI */
+.contact-hero{text-align:center;padding:20px 0 28px}
+.contact-hero h2{font-family:var(--ui);font-size:28px;font-weight:700;color:var(--g);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.contact-hero p{font-family:var(--font);font-size:12px;color:var(--td)}
+.contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:28px}
+.contact-card{background:var(--bg2);border:1px solid var(--g3);border-radius:2px;padding:20px;text-align:center;cursor:pointer;transition:.3s;text-decoration:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.contact-card:hover{border-color:var(--g);transform:translateY(-3px)}
+.cc-icon{font-size:24px}
+.cc-label{font-family:var(--ui);font-size:12px;font-weight:600;color:var(--td);letter-spacing:1px}
+.contact-card:hover .cc-label{color:var(--g)}
+.cc-val{font-family:var(--font);font-size:11px;color:var(--c);word-break:break-all;text-align:center}
+.contact-cta{text-align:center;padding:20px 0}
+.contact-quote{font-family:var(--font);font-size:12px;color:var(--td);font-style:italic;margin-top:20px;text-align:center;padding:12px;border-top:1px solid var(--g3)}
+.contact-quote span{color:var(--g)}
+
+/* SCROLL REVEAL */
+.reveal{opacity:0;transform:translateY(16px);transition:opacity .5s,transform .5s}
+.reveal.vis{opacity:1;transform:translateY(0)}
+
+/* SECTION HEADER */
+.sec-hdr{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.sec-hdr h2{font-family:var(--ui);font-size:20px;font-weight:700;color:var(--g);letter-spacing:1px;text-transform:uppercase}
+.sec-hdr::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--g3),transparent)}
+.sec-pre{font-family:var(--font);font-size:11px;color:var(--td);margin-bottom:6px}
+
+/* FULL MODE */
+body.full-term #ui-pane,body.full-term #divider{display:none!important}
+body.full-term #term-pane{border-right:none}
+body.full-ui #term-pane,body.full-ui #divider{display:none!important}
+
+/* MOBILE */
+@media(max-width:700px){
+  :root{--split:100%}
+  #divider{display:none}
+  body.split #term-pane{width:100%!important}
+  body.split #ui-pane{display:none}
+  .stats-row{grid-template-columns:repeat(2,1fr)}
+  .info-grid{grid-template-columns:1fr}
+  .hero-wrap{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<canvas id="mx"></canvas>
+
+<!-- BOOT -->
+<div id="boot">
+  <div id="boot-log"></div>
+  <div class="boot-bar"><div class="boot-bar-fill"></div></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="os-wrap" style="display:none;flex-direction:column;height:100%">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <div class="tb-left">
+      <div class="tb-dots"><div class="dot rd"></div><div class="dot yw"></div><div class="dot gn"></div></div>
+      <span class="tb-title">GabbarOS 2.4 — onkar@portfolio</span>
+      <div class="mode-btns">
+        <button class="mode-btn active" onclick="setMode('split')" id="btn-split">SPLIT</button>
+        <button class="mode-btn" onclick="setMode('term')" id="btn-term">TERMINAL</button>
+        <button class="mode-btn" onclick="setMode('ui')" id="btn-ui">UI</button>
+      </div>
+    </div>
+    <div class="tb-right">
+      <b id="tb-time">--:--:--</b>
+      <span>CEH <b>✓</b></span>
+      <span>root@onkar</span>
+    </div>
+  </div>
+
+  <!-- APP BODY -->
+  <div id="app">
+
+    <!-- ─── TERMINAL ─── -->
+    <div id="term-pane" style="width:var(--split)">
+      <div id="term-out"></div>
+      <div id="input-row">
+        <span class="ps1"><span class="u">onkar</span><span class="a">@</span><span class="h">portfolio</span><span class="a">:</span><span class="p" id="cwd">~</span><span class="d">$&nbsp;</span></span>
+        <input id="cmd-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus/>
+      </div>
+      <div id="hintbar">
+        <b>help</b> cmds &nbsp;
+        <b>whoami</b> about &nbsp;
+        <b>ls projects</b> work &nbsp;
+        <b>skills</b> tools &nbsp;
+        <b>neofetch</b> sysinfo &nbsp;
+        <b>clear</b> reset
+      </div>
+    </div>
+
+    <!-- ─── DIVIDER ─── -->
+    <div id="divider"></div>
+
+    <!-- ─── UI PANE ─── -->
+    <div id="ui-pane">
+      <!-- NAV TABS -->
+      <div class="ui-nav">
+        <button class="ui-tab active" onclick="uiTab('home')">⌂ HOME</button>
+        <button class="ui-tab" onclick="uiTab('about')">◈ ABOUT</button>
+        <button class="ui-tab" onclick="uiTab('skills')">⚙ SKILLS</button>
+        <button class="ui-tab" onclick="uiTab('projects')">◻ PROJECTS</button>
+        <button class="ui-tab" onclick="uiTab('certs')">🛡 CERTS</button>
+        <button class="ui-tab" onclick="uiTab('contact')">✉ CONTACT</button>
+      </div>
+
+      <!-- HOME -->
+      <div class="ui-section active" id="sec-home">
+        <div style="padding:0">
+          <!-- HERO -->
+          <div style="background:var(--bg2);border-bottom:1px solid var(--g3);padding:24px">
+            <div class="hero-wrap">
+              <div class="hero-avatar">
+                <img src="https://onkararadhye.space/assets/profile.jpg" alt="Onkar Aradhye" onerror="this.style.display='none'"/>
+              </div>
+              <div>
+                <div class="hero-name">Onkar Aradhye</div>
+                <div class="hero-title">$ ./certified-ethical-hacker --mode android-dev --location Maharashtra</div>
+                <div class="hero-bio">Cybersecurity enthusiast & Android developer. I break systems ethically to understand how to build them stronger. CEH certified, pentest-ready, always shipping.</div>
+                <div class="badge-row">
+                  <span class="badge g">CEH ✓</span>
+                  <span class="badge c">Android Dev</span>
+                  <span class="badge y">Pentester</span>
+                  <span class="badge r">OSINT</span>
+                </div>
+                <div class="cta-row">
+                  <a class="cta cta-p" href="mailto:onkararadhye01@gmail.com">Ping Me!</a>
+                  <a class="cta cta-s" href="https://github.com/onkararadhye" target="_blank">GitHub ↗</a>
+                  <a class="cta cta-s" href="https://linkedin.com/in/onkararadhye" target="_blank">LinkedIn ↗</a>
+                </div>
+              </div>
+            </div>
+            <!-- STATS -->
+            <div class="stats-row">
+              <div class="stat-card"><div class="stat-num">5+</div><div class="stat-lbl">PROJECTS</div></div>
+              <div class="stat-card"><div class="stat-num">1</div><div class="stat-lbl">CEH CERT</div></div>
+              <div class="stat-card"><div class="stat-num">14</div><div class="stat-lbl">TOOLS</div></div>
+              <div class="stat-card"><div class="stat-num">∞</div><div class="stat-lbl">CURIOSITY</div></div>
+            </div>
+          </div>
+          <!-- QUICK INFO -->
+          <div style="padding:20px">
+            <div class="sec-pre">$ cat /etc/profile</div>
+            <div class="sec-hdr"><h2>Quick Info</h2></div>
+            <div class="info-grid">
+              <div class="info-row"><span class="info-key">Location</span><span class="info-val">Maharashtra, India</span></div>
+              <div class="info-row"><span class="info-key">College</span><span class="info-val">SJCEM, Palghar</span></div>
+              <div class="info-row"><span class="info-key">Degree</span><span class="info-val">B.Tech Computer Engineering</span></div>
+              <div class="info-row"><span class="info-key">Cert</span><span class="info-val">Certified Ethical Hacker</span></div>
+              <div class="info-row"><span class="info-key">Focus</span><span class="info-val">Pentesting · Android Dev</span></div>
+              <div class="info-row"><span class="info-key">Email</span><span class="info-val">onkararadhye01@gmail.com</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="ui-section" id="sec-about">
+        <div class="sec-pre">$ cat ~/bio.txt</div>
+        <div class="sec-hdr"><h2>About Me</h2></div>
+        <div style="display:flex;gap:24px;align-items:flex-start;flex-wrap:wrap">
+          <div style="flex-shrink:0">
+            <img src="https://onkararadhye.space/assets/about-pic.png" alt="Onkar" style="width:160px;border:2px solid var(--g);border-radius:2px;display:block" onerror="this.src='https://onkararadhye.space/assets/profile.jpg'"/>
+          </div>
+          <div style="flex:1;min-width:200px">
+            <p style="font-family:var(--font);font-size:12px;color:var(--t);line-height:1.8;margin-bottom:12px">
+              I'm <span style="color:var(--g);font-weight:700">Onkar Aradhye</span>, a B.Tech Computer Engineering student at St. John College of Engineering & Management, Palghar. I live at the intersection of cybersecurity and mobile development — hunting bugs by day, building apps by night.
+            </p>
+            <p style="font-family:var(--font);font-size:12px;color:var(--td);line-height:1.8;margin-bottom:16px">
+              As a <span style="color:var(--c)">Certified Ethical Hacker</span>, I specialize in web application penetration testing, vulnerability assessments, and OSINT. I also build Android applications using Kotlin and Java. My philosophy: every system has a weakness, find it before the bad guys do.
+            </p>
+            <div class="info-grid" style="grid-template-columns:1fr">
+              <div class="info-row"><span class="info-key">🎓 College</span><span class="info-val">SJCEM, Palghar</span></div>
+              <div class="info-row"><span class="info-key">📍 Location</span><span class="info-val">Maharashtra, India</span></div>
+              <div class="info-row"><span class="info-key">🛡 CEH</span><span class="info-val">EC-Council — Active</span></div>
+              <div class="info-row"><span class="info-key">💻 Stack</span><span class="info-val">Kotlin · Python · C++ · Bash</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SKILLS -->
+      <div class="ui-section" id="sec-skills">
+        <div class="sec-pre">$ ls -la ~/skills/</div>
+        <div class="sec-hdr"><h2>Skills</h2></div>
+        <div class="skill-section-title">// SECURITY TOOLS</div>
+        <div class="ui-skill-grid" id="skill-grid-sec"></div>
+        <div class="skill-section-title" style="margin-top:20px">// LANGUAGES</div>
+        <div class="ui-skill-grid" id="skill-grid-lang"></div>
+        <div class="skill-section-title" style="margin-top:20px">// DEVELOPMENT</div>
+        <div class="ui-skill-grid" id="skill-grid-dev"></div>
+      </div>
+
+      <!-- PROJECTS -->
+      <div class="ui-section" id="sec-projects">
+        <div class="sec-pre">$ git log --all --oneline ~/projects/</div>
+        <div class="sec-hdr"><h2>Projects</h2></div>
+        <div class="proj-grid" id="proj-grid"></div>
+      </div>
+
+      <!-- CERTS -->
+      <div class="ui-section" id="sec-certs">
+        <div class="sec-pre">$ cat ~/.certifications</div>
+        <div class="sec-hdr"><h2>Certifications</h2></div>
+        <div class="cert-list" id="cert-list"></div>
+      </div>
+
+      <!-- CONTACT -->
+      <div class="ui-section" id="sec-contact">
+        <div class="contact-hero">
+          <h2>Get In Touch</h2>
+          <p style="font-family:var(--font);font-size:12px;color:var(--td)">$ ping onkar.aradhye --establish-connection</p>
+        </div>
+        <div class="contact-grid">
+          <a class="contact-card" href="mailto:onkararadhye01@gmail.com">
+            <span class="cc-icon">✉</span>
+            <span class="cc-label">EMAIL</span>
+            <span class="cc-val">onkararadhye01@gmail.com</span>
+          </a>
+          <a class="contact-card" href="https://linkedin.com/in/onkararadhye" target="_blank">
+            <span class="cc-icon">💼</span>
+            <span class="cc-label">LINKEDIN</span>
+            <span class="cc-val">linkedin.com/in/onkararadhye</span>
+          </a>
+          <a class="contact-card" href="https://github.com/onkararadhye" target="_blank">
+            <span class="cc-icon">🐙</span>
+            <span class="cc-label">GITHUB</span>
+            <span class="cc-val">github.com/onkararadhye</span>
+          </a>
+          <a class="contact-card" href="https://onkararadhye.space" target="_blank">
+            <span class="cc-icon">🌐</span>
+            <span class="cc-label">WEBSITE</span>
+            <span class="cc-val">onkararadhye.space</span>
+          </a>
+        </div>
+        <div class="contact-cta">
+          <a class="cta cta-p" href="mailto:onkararadhye01@gmail.com" style="font-size:14px;padding:12px 32px">GetInTouch();</a>
+        </div>
+        <div class="contact-quote">"Explore, Exploit, and Evolve" — <span>root@onkar</span></div>
+      </div>
+    </div><!-- /ui-pane -->
+
+  </div><!-- /app -->
+</div><!-- /os-wrap -->
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────
+const SKILLS_DATA = {
+  sec:[
+    {n:"Burp Suite",   pct:92, icon:"🕷"},
+    {n:"Nmap",         pct:90, icon:"🗺"},
+    {n:"Metasploit",   pct:85, icon:"🐉"},
+    {n:"Kali Linux",   pct:93, icon:"🐧"},
+    {n:"Wireshark",    pct:82, icon:"🦈"},
+    {n:"OWASP ZAP",    pct:80, icon:"🔭"},
+    {n:"SQLMap",       pct:85, icon:"💉"},
+    {n:"Recon-ng",     pct:78, icon:"🔍"},
+  ],
+  lang:[
+    {n:"Python",       pct:90, icon:"🐍"},
+    {n:"Kotlin",       pct:85, icon:"📱"},
+    {n:"Java",         pct:82, icon:"☕"},
+    {n:"C / C++",      pct:75, icon:"⚡"},
+    {n:"Bash/Shell",   pct:88, icon:"💻"},
+  ],
+  dev:[
+    {n:"Android Studio",pct:88, icon:"🤖"},
+    {n:"Firebase",      pct:84, icon:"🔥"},
+    {n:"Git",           pct:87, icon:"🌿"},
+    {n:"Linux",         pct:91, icon:"🐧"},
+  ]
+};
+
+const PROJECTS = [
+  {id:"janseva",    name:"Jan Seva EConnect",         type:"AND", desc:"Civic engagement Android app connecting citizens to government services with real-time Firebase backend.", tags:["Kotlin","Firebase","Android"], url:"https://github.com/onkararadhye/loginappusingandroistudio_firebase"},
+  {id:"challenger", name:"Challenger Social App",      type:"AND", desc:"Full-featured social media app with challenge-based content sharing and real-time community feed.",       tags:["Kotlin","Social","Android"],    url:"https://github.com/onkararadhye/ChallengerASocialMediaApp"},
+  {id:"shopping",   name:"Shopping List App",           type:"AND", desc:"Smart Android shopping list manager with categorization, persistent storage, and clean UI.",              tags:["Java","SQLite","Android"],       url:"https://github.com/onkararadhye/ShoppinngListApp"},
+  {id:"gabbar-ip",  name:"Gabbar IP Rotator",           type:"SEC", desc:"IP rotation tool for authorized pentests. Automates IP cycling to bypass rate-limits during assessments.",tags:["Python","Networking","OSINT"],   url:"https://github.com/onkararadhye/gabbariprotator"},
+  {id:"gabbaros",   name:"GabbarOS Pentest Distro",     type:"LNX", desc:"Custom Linux pentesting distro pre-loaded with curated security tools and offensive recon configs.",     tags:["Linux","Shell","Security"],     url:"https://github.com/onkararadhye/gabbaros"},
+];
+
+const CERTS = [
+  {name:"Certified Ethical Hacker (CEH)", issuer:"EC-Council International Council", year:"2024", icon:"🛡", verify:null, active:true},
+  {name:"Android Development Core",       issuer:"Self-directed · Google Developer",  year:"2023", icon:"🤖", verify:null, active:true},
+];
+
+// ─── BOOT ───────────────────────────────────────────────────────
+const BOOT_LINES = [
+  {t:"",d:40},{t:"GabbarOS 2.4 LTS — Onkar Aradhye Research Platform",cls:"ok",d:70},
+  {t:"Copyright (C) 2025 Onkar Aradhye. All rights reserved.",cls:"dim",d:60},
+  {t:"",d:30},
+  {t:"[    0.000000] Initializing GabbarOS kernel 6.8.0-onkar...",cls:"dim",d:50},
+  {t:"[    0.011234] Loading crypto modules AES-256-GCM... [OK]",cls:"ok",d:60},
+  {t:"[    0.023891] Mounting /proc/ceh-credentials... [OK]",cls:"ok",d:50},
+  {t:"[    0.036412] Verifying EC-Council certification... [VERIFIED]",cls:"ok",d:80},
+  {t:"[    0.051833] Starting Android dev environment... [OK]",cls:"ok",d:60},
+  {t:"[    0.068294] Loading Burp Suite proxy on :8080... [OK]",cls:"ok",d:55},
+  {t:"[    0.084751] Initializing Metasploit Framework... [OK]",cls:"ok",d:55},
+  {t:"[    0.101023] Configuring Nmap 7.95... [OK]",cls:"ok",d:50},
+  {t:"[    0.117842] Bringing up eth0 (192.168.1.42)... [OK]",cls:"ok",d:50},
+  {t:"[    0.134291] Starting portfolio UI server... [OK]",cls:"ok",d:60},
+  {t:"[    0.150834] GabbarOS portfolio service... [STARTED]",cls:"info",d:80},
+  {t:"",d:30},
+  {t:"Welcome to GabbarOS 2.4 LTS — Type 'help' to start.",cls:"info",d:70},
+  {t:"",d:200},
+];
+
+async function runBoot(){
+  const log = document.getElementById('boot-log');
+  for(const bl of BOOT_LINES){
+    await sleep(bl.d);
+    const s = document.createElement('span');
+    s.className = 'bl '+(bl.cls||'');
+    s.textContent = bl.t || '\u00a0';
+    log.appendChild(s);
+    void s.offsetWidth; s.style.opacity='1';
+  }
+  await sleep(500);
+  const b = document.getElementById('boot');
+  b.style.transition='opacity .4s'; b.style.opacity='0';
+  setTimeout(()=>{
+    b.style.display='none';
+    const ow = document.getElementById('os-wrap');
+    ow.style.display='flex';
+    initAll();
+  },400);
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+// ─── INIT ───────────────────────────────────────────────────────
+function initAll(){
+  updateClock();
+  setInterval(updateClock,1000);
+  initTerm();
+  buildUI();
+  initDivider();
+  initReveal();
+}
+
+// ─── CLOCK ──────────────────────────────────────────────────────
+function updateClock(){
+  document.getElementById('tb-time').textContent = new Date().toLocaleTimeString('en-IN',{hour12:false});
+}
+
+// ─── MODE TOGGLE ────────────────────────────────────────────────
+function setMode(m){
+  document.body.className = m==='split'?'split':m==='term'?'full-term':'full-ui';
+  ['split','term','ui'].forEach(x=>{
+    document.getElementById('btn-'+x).classList.toggle('active',x===m);
+  });
+  if(m!=='term') buildUI();
+}
+
+// ─── UI BUILD ───────────────────────────────────────────────────
+function buildUI(){
+  // Skills
+  ['sec','lang','dev'].forEach(cat=>{
+    const g = document.getElementById('skill-grid-'+cat);
+    if(g.dataset.built) return;
+    g.dataset.built = '1';
+    SKILLS_DATA[cat].forEach(s=>{
+      const d = document.createElement('div');
+      d.className = 'ui-skill-card';
+      d.innerHTML = `<div class="sk-icon">${s.icon}</div><div class="sk-name">${s.n}</div><div class="sk-bar"><div class="sk-bar-fill" style="width:0%" data-pct="${s.pct}"></div></div>`;
+      g.appendChild(d);
+    });
+  });
+  setTimeout(()=>{
+    document.querySelectorAll('.sk-bar-fill').forEach(b=>b.style.width=b.dataset.pct+'%');
+  },200);
+
+  // Projects
+  const pg = document.getElementById('proj-grid');
+  if(!pg.dataset.built){
+    pg.dataset.built='1';
+    PROJECTS.forEach((p,i)=>{
+      const tc = p.type==='AND'?'and':p.type==='SEC'?'sec':'lnx';
+      const tl = p.type==='AND'?'ANDROID':p.type==='SEC'?'SECURITY':'LINUX';
+      pg.innerHTML+=`<div class="proj-card"><div class="pc-head"><span class="pc-type ${tc}">${tl}</span><span class="pc-num">#0${i+1}</span></div><div class="pc-body"><h3>${p.name}</h3><p>${p.desc}</p></div><div class="pc-foot">${p.tags.map(t=>`<span class="pc-tag">${t}</span>`).join('')}<a class="pc-link" href="${p.url}" target="_blank">Repo ↗</a></div></div>`;
+    });
+  }
+
+  // Certs
+  const cl = document.getElementById('cert-list');
+  if(!cl.dataset.built){
+    cl.dataset.built='1';
+    CERTS.forEach(c=>{
+      cl.innerHTML+=`<div class="cert-card"><div class="cert-icon">${c.icon}</div><div class="cert-info"><div class="cert-name">${c.name}</div><div class="cert-issuer">${c.issuer}</div><div class="cert-year">Year: ${c.year} · Status: <span style="color:var(--g)">${c.active?'ACTIVE ✓':'EXPIRED'}</span></div></div>${c.verify?`<a class="cert-verify" href="${c.verify}" target="_blank">Verify</a>`:''}</div>`;
+    });
+  }
+}
+
+// ─── UI TABS ─────────────────────────────────────────────────────
+function uiTab(id){
+  document.querySelectorAll('.ui-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ui-section').forEach(s=>s.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('sec-'+id).classList.add('active');
+  if(id==='skills') setTimeout(()=>document.querySelectorAll('.sk-bar-fill').forEach(b=>b.style.width=b.dataset.pct+'%'),200);
+}
+
+// ─── SCROLL REVEAL ───────────────────────────────────────────────
+function initReveal(){
+  const obs = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('vis');});
+  },{threshold:.1});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+}
+
+// ─── DIVIDER DRAG ────────────────────────────────────────────────
+function initDivider(){
+  const div=document.getElementById('divider');
+  const tp=document.getElementById('term-pane');
+  let dragging=false,startX=0,startW=0;
+  div.addEventListener('mousedown',e=>{
+    dragging=true; startX=e.clientX; startW=tp.offsetWidth;
+    div.classList.add('dragging'); e.preventDefault();
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    const nw=Math.max(200,Math.min(window.innerWidth-200,startW+(e.clientX-startX)));
+    tp.style.width=nw+'px';
+  });
+  document.addEventListener('mouseup',()=>{dragging=false;div.classList.remove('dragging');});
+}
+
+// ─── TERMINAL ENGINE ─────────────────────────────────────────────
+const out = document.getElementById('term-out');
+const inp = document.getElementById('cmd-input');
+let hist=[], histIdx=-1;
+
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function ln(text='',cls=''){
+  const d=document.createElement('div');
+  d.className='ln '+(cls||'');
+  d.textContent=text;
+  out.appendChild(d);
+}
+function lnH(html,cls=''){
+  const d=document.createElement('div');
+  d.className='ln '+(cls||'');
+  d.innerHTML=html;
+  out.appendChild(d);
+}
+function raw(html){
+  const w=document.createElement('div');
+  w.innerHTML=html;
+  out.appendChild(w);
+}
+function sep(c='─',n=52){ln(c.repeat(n),'sep')}
+function blk(){ln('')}
+function psh(cmd){
+  const d=document.createElement('div');
+  d.className='ln cmd';
+  d.innerHTML=`<span class="ps1"><span class="u">onkar</span><span class="a">@</span><span class="h">portfolio</span><span class="a">:</span><span class="p">~</span><span class="d">$&nbsp;</span></span><span style="color:var(--t)">${esc(cmd)}</span>`;
+  out.appendChild(d);
+}
+function scrl(){out.scrollTop=out.scrollHeight;}
+
+// ASCII
+function ascii(){
+  [" ██████╗ ███╗  ██╗██╗  ██╗ █████╗ ██████╗",
+   "██╔═══██╗████╗ ██║██║ ██╔╝██╔══██╗██╔══██╗",
+   "██║   ██║██╔██╗██║█████╔╝ ███████║██████╔╝",
+   "██║   ██║██║╚████║██╔═██╗ ██╔══██║██╔══██╗",
+   "╚██████╔╝██║ ╚███║██║  ██╗██║  ██║██║  ██║",
+   " ╚═════╝ ╚═╝  ╚══╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═╝"].forEach(l=>{
+    const d=document.createElement('div');d.className='ln ascii';d.textContent=l;out.appendChild(d);
+  });
+}
+
+// COMMANDS
+const CMDS = {
+  help(){
+    blk();ln('Available commands:','hi');sep();
+    [['whoami','Identity & about me'],['ls [dir]','List sections / files'],['cat <file>','Read a file (bio, contact, ceh)'],['skills','Tech stack + progress bars'],['ls projects','All projects'],['open <id>','Open project detail'],['certs','Certifications'],['neofetch','System info'],['nmap [target]','Port scan simulation'],['ps aux','Running processes'],['ping <host>','Network ping'],['ifconfig','Network interfaces'],['github','Open GitHub'],['linkedin','Open LinkedIn'],['email','Send email'],['history','Command history'],['clear','Clear screen'],['uname -a','Kernel info'],['exit','Try to leave 😈']].forEach(([c,d])=>{
+      lnH(`&nbsp;&nbsp;<span style="color:var(--g);display:inline-block;min-width:150px">${esc(c)}</span><span style="color:var(--td)">${esc(d)}</span>`);
+    });
+    sep();blk();
+  },
+  whoami(){
+    blk();ascii();blk();
+    ln('  Onkar Aradhye','ttl');
+    ln('  Certified Ethical Hacker | Android Dev | Security Researcher','hi');
+    blk();
+    ['  Cybersecurity enthusiast & Android developer at the','  intersection of offense and creation. Break things ethically','  to understand how to build them stronger.','','  Specializations:','    → Web Application Penetration Testing','    → Vulnerability Assessment & VAPT','    → Android App Development (Kotlin/Java)','    → Custom Linux Security Tooling','    → OSINT & Reconnaissance'].forEach(l=>ln(l));
+    blk();sep();
+    [['OS','GabbarOS 2.4 LTS (Kali-based)'],['Location','Maharashtra, India'],['College','SJCEM, Palghar'],['Degree','B.Tech Computer Engineering (Pursuing)'],['CEH','Certified Ethical Hacker — EC-Council'],['GitHub','github.com/onkararadhye'],['Email','onkararadhye01@gmail.com']].forEach(([k,v])=>{
+      lnH(`&nbsp;&nbsp;<span style="color:var(--g);display:inline-block;min-width:100px">${k}:</span><span style="color:var(--t)">${esc(v)}</span>`);
+    });
+    sep();blk();
+    ln("  Tip: Switch to UI mode (top bar) for the visual panel.",'dim');blk();
+  },
+  ls(args){
+    const a=(args||'').trim().toLowerCase();
+    if(!a||a==='~'){
+      blk();ln('  /home/onkar','hi');sep();
+      [['drwxr-xr-x','projects/','All projects'],['drwxr-xr-x','skills/','Tech skills'],
+       ['-rw-r--r--','bio.txt','Personal biography'],['-rw-r--r--','contact.txt','Contact info'],
+       ['-rwxr-xr-x','ceh.cert','CEH certification'],['-rwxr-xr-x','resume.pdf','Curriculum Vitae'],
+       ['-rwxr-xr-x','gabbaros.iso','Custom Pentest Distro']].forEach(([p,n,d])=>{
+        lnH(`&nbsp;&nbsp;<span style="color:var(--td)">${p}&nbsp;&nbsp;</span><span style="color:var(--g)">${n.padEnd(20)}</span><span style="color:var(--td)">${d}</span>`);
+      });
+      blk();
+    } else if(a==='projects'){
+      blk();ln('  /home/onkar/projects/ — 5 items','hi');sep();
+      PROJECTS.forEach(p=>{
+        const col=p.type==='AND'?'#28c840':p.type==='SEC'?'#ff3355':'#ffdd00';
+        lnH(`&nbsp;&nbsp;<span style="color:var(--td)">-rwxr-xr-x&nbsp;&nbsp;</span><span style="color:${col}">[${p.type}]</span>&nbsp;&nbsp;<span style="color:var(--g)">${p.id.padEnd(14)}</span><span style="color:var(--t)">${esc(p.name)}</span>`);
+      });
+      blk();ln("  Use: open <id>  e.g. open gabbaros",'dim');blk();
+    } else if(a==='skills'){CMDS.skills();}
+    else{ln(`ls: cannot access '${a}': No such file or directory`,'err');blk();}
+  },
+  cat(args){
+    const a=(args||'').trim().toLowerCase().replace(/\.\w+$/,'');
+    if(a==='bio'){
+      blk();ln('  ~/bio.txt','hi');sep();
+      ['  I\'m Onkar Aradhye, B.Tech CE student at SJCEM Palghar.','  Certified Ethical Hacker and Android developer.','','  I specialize in:','    - Web Application Penetration Testing','    - Vulnerability Assessment & VAPT','    - Android Dev (Kotlin/Java)','    - Custom Linux security tools','    - OSINT & Reconnaissance','','  Philosophy: Every system can be improved. Understand','  how it breaks first, then build it stronger.'].forEach(l=>ln(l));
+      sep();blk();
+    }else if(a==='contact'){
+      blk();ln('  ~/contact.txt','hi');sep();
+      [['Email','onkararadhye01@gmail.com'],['LinkedIn','linkedin.com/in/onkararadhye'],['GitHub','github.com/onkararadhye'],['Website','onkararadhye.space'],['Location','Maharashtra, India']].forEach(([k,v])=>{
+        lnH(`&nbsp;&nbsp;<span style="color:var(--g);display:inline-block;min-width:100px">${k}:</span><span style="color:var(--c)">${esc(v)}</span>`);
+      });
+      blk();ln("  Type 'email' to open mail client",'dim');sep();blk();
+    }else if(a==='ceh'){
+      blk();ln('  ~/ceh.cert','hi');sep();
+      ['  ┌───────────────────────────────────────────┐',
+       '  │  CERTIFIED ETHICAL HACKER                 │',
+       '  │  EC-Council International Council         │',
+       '  │                                           │',
+       '  │  Holder  : ONKAR ARADHYE                  │',
+       '  │  Status  : ACTIVE ✓                       │',
+       '  │  Domain  : Cybersecurity / Ethical Hacking│',
+       '  └───────────────────────────────────────────┘'].forEach((l,i)=>{
+        ln(l,i===4||i===5?'ok':'out');
+      });
+      blk();
+    }else{ln(`cat: ${esc(a)}: No such file or directory`,'err');blk();}
+  },
+  skills(){
+    blk();ln('  ~/skills/ — Tech Stack','hi');sep();
+    ln('  [LANGUAGES]','hi');blk();
+    SKILLS_DATA.lang.forEach(s=>{
+      const row=document.createElement('div');
+      row.className='sb-row';
+      row.innerHTML=`<span class="sb-nm">${s.icon} ${s.n}</span><span class="sb-track"><span class="sb-fill" style="width:0%" data-pct="${s.pct}"></span></span><span class="sb-pct">${s.pct}%</span>`;
+      out.appendChild(row);
+    });
+    blk();ln('  [SECURITY TOOLS]','hi');blk();
+    SKILLS_DATA.sec.forEach(s=>{
+      const row=document.createElement('div');
+      row.className='sb-row';
+      row.innerHTML=`<span class="sb-nm">${s.icon} ${s.n}</span><span class="sb-track"><span class="sb-fill" style="width:0%" data-pct="${s.pct}"></span></span><span class="sb-pct">${s.pct}%</span>`;
+      out.appendChild(row);
+    });
+    sep();blk();
+    setTimeout(()=>document.querySelectorAll('.sb-fill').forEach(b=>b.style.width=b.dataset.pct+'%'),100);
+  },
+  open(args){
+    const id=(args||'').trim().toLowerCase();
+    if(!id){ln('Usage: open <project-id>  (use ls projects)','warn');blk();return;}
+    const p=PROJECTS.find(p=>p.id===id||p.name.toLowerCase().includes(id));
+    if(!p){ln(`open: '${esc(id)}': not found. Run 'ls projects'.`,'err');blk();return;}
+    blk();
+    const col=p.type==='AND'?'#28c840':p.type==='SEC'?'#ff3355':'#ffdd00';
+    raw(`<div class="pb"><div class="pb-title">${esc(p.name)} <span style="color:${col};border:1px solid ${col};padding:1px 5px;font-size:10px">${p.type}</span></div><div class="pb-desc">${esc(p.desc)}</div><div style="margin:3px 0">${p.tags.map(t=>`<span class="pt">${t}</span>`).join('')}</div><a class="pa" href="${p.url}" target="_blank">⬡ ${p.url}</a></div>`);
+    blk();
+  },
+  certs(){
+    blk();ln('  ~/certifications/','hi');sep();
+    CERTS.forEach(c=>{
+      raw(`<div class="pb" style="margin-left:12px"><div class="pb-title">${c.icon} ${esc(c.name)}</div><div style="color:var(--c);font-size:11px">${esc(c.issuer)}</div><div style="color:var(--td);font-size:11px">Year: ${c.year} · Status: <span style="color:var(--g)">${c.active?'ACTIVE ✓':'EXPIRED'}</span></div></div>`);
+    });
+    blk();
+  },
+  neofetch(){
+    blk();
+    const a2=["  ██████╗  ██╗","  ██╔═══██╗███║","  ██║   ██║╚██║","  ██║   ██║ ██║","  ╚██████╔╝ ██║","   ╚═════╝  ╚═╝"];
+    const i2=[`<span style="color:var(--g)">onkar</span><span style="color:var(--td)">@</span><span style="color:var(--c)">portfolio</span>`,`<span style="color:var(--g)">OS:</span>       GabbarOS 2.4 LTS x86_64`,`<span style="color:var(--g)">Kernel:</span>   6.8.0-gabbar-onkar`,`<span style="color:var(--g)">Shell:</span>    bash 5.2.37`,`<span style="color:var(--g)">Terminal:</span> GabbarTerm v2`,`<span style="color:var(--g)">CPU:</span>      CEH Brain @ 3.6GHz`,`<span style="color:var(--g)">Certs:</span>    CEH (EC-Council)`,`<span style="color:var(--g)">Theme:</span>    GreenOnBlack`,`<span style="color:var(--g)">Memory:</span>   Unlimited curiosity`,``,`<span style="color:#f00">⬛</span><span style="color:#f80">⬛</span><span style="color:#ff0">⬛</span><span style="color:#0f0">⬛</span><span style="color:#08f">⬛</span><span style="color:#80f">⬛</span>`];
+    for(let i=0;i<Math.max(a2.length,i2.length);i++){
+      const row=document.createElement('div');row.className='ln';
+      row.innerHTML=`<span class="ascii" style="display:inline-block;min-width:170px">${a2[i]||''}</span>  ${i2[i]||''}`;
+      out.appendChild(row);
+    }
+    blk();
+  },
+  github(){blk();ln('  Opening github.com/onkararadhye...','hi');window.open('https://github.com/onkararadhye','_blank');ln('  Launched in new tab.','dim');blk();},
+  linkedin(){blk();ln('  Opening linkedin.com/in/onkararadhye...','hi');window.open('https://linkedin.com/in/onkararadhye','_blank');ln('  Launched.','dim');blk();},
+  email(){blk();ln('  Launching mail client...','hi');window.location.href='mailto:onkararadhye01@gmail.com';blk();},
+  ping(args){
+    const h=(args||'onkar').trim();blk();
+    ln(`  PING ${h} (127.0.0.1) 56(84) bytes of data.`);
+    let i=0;const ms=[1,2,3,4].map(()=>Math.floor(Math.random()*900)+100);
+    const iv=setInterval(()=>{
+      if(i<4){ln(`  64 bytes from ${h}: icmp_seq=${i+1} ttl=64 time=0.${ms[i]} ms`,'ok');i++;scrl();}
+      else{clearInterval(iv);blk();ln(`  --- ${h} ping statistics ---`);ln(`  4 packets tx, 4 rx, 0% packet loss`,'ok');blk();scrl();}
+    },400);
+  },
+  'uname'(args){blk();ln('  Linux onkar-portfolio 6.8.0-gabbar-onkar #1 SMP '+new Date().toDateString()+' x86_64 GNU/Linux');blk();},
+  'ps'(){
+    blk();lnH(`&nbsp;&nbsp;<span style="color:var(--g)">USER&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;PID&nbsp;&nbsp;%CPU&nbsp;&nbsp;COMMAND</span>`);sep();
+    [['onkar','1337','99.9','hacking --ethically'],['onkar','1338','85.2','android-studio --build'],['onkar','1339','72.1','burpsuite --intercept'],['onkar','1340','60.0','nmap -sV target.lan'],['onkar','1341','45.3','python3 gabbar-ip.py'],['root','1','0.1','init [5]']].forEach(([u,pid,cpu,cmd])=>{
+      lnH(`&nbsp;&nbsp;<span style="color:var(--g)">${u.padEnd(10)}</span><span style="color:var(--c)">${pid.padEnd(6)}</span><span style="color:var(--y)">${cpu.padEnd(7)}</span><span style="color:var(--t)">${esc(cmd)}</span>`);
+    });
+    blk();
+  },
+  ifconfig(){
+    blk();
+    ln('  eth0: flags=4163<UP,BROADCAST,RUNNING>  mtu 1500','hi');
+    ln('          inet 192.168.1.42  netmask 255.255.255.0');
+    ln('          ether de:ad:be:ef:13:37');
+    blk();
+    ln('  tun0: VPN tunnel — HackTheBox lab connected','ok');
+    blk();
+  },
+  nmap(args){
+    const t=(args||'localhost').replace(/^-\S+\s*/,'').trim()||'localhost';
+    blk();ln(`  Nmap 7.95 — ${new Date().toUTCString()}`,'dim');ln(`  Scan: ${t}`);ln('  Host is up (0.0012s latency).','ok');blk();
+    lnH(`&nbsp;&nbsp;<span style="color:var(--g)">PORT&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;STATE&nbsp;&nbsp;&nbsp;SERVICE</span>`);
+    [['22/tcp','open','ssh'],['80/tcp','open','http'],['443/tcp','open','https'],['3306/tcp','closed','mysql']].forEach(([p,s,sv])=>{
+      const sc=s==='open'?'var(--g)':'var(--r)';
+      lnH(`&nbsp;&nbsp;<span style="color:var(--t)">${p.padEnd(10)}</span><span style="color:${sc}">${s.padEnd(8)}</span><span style="color:var(--c)">${sv}</span>`);
+    });
+    blk();ln(`  Done: 1 IP (1 host up) in 2.${~~(Math.random()*99)} sec`,'dim');blk();
+  },
+  history(){
+    blk();
+    if(!hist.length){ln('  (empty history)','dim');blk();return;}
+    hist.forEach((c,i)=>lnH(`&nbsp;&nbsp;<span style="color:var(--td)">${String(i+1).padStart(4)}</span>&nbsp;&nbsp;<span style="color:var(--t)">${esc(c)}</span>`));
+    blk();
+  },
+  clear(){out.innerHTML='';},
+  exit(){blk();ln('  Permission denied. You cannot escape the matrix. 😈','err');setTimeout(()=>{blk();ascii();blk();ln('  onkararadhye.space is always watching.','hi');blk();},600);},
+  sudo(){blk();ln('  [sudo] password for onkar:');setTimeout(()=>{ln('  onkar is not in the sudoers file. This incident will be reported.','err');blk();},900);},
+  man(args){blk();ln(`  man: ${args||'?'} — Type 'help' for all commands.`,'dim');blk();},
+};
+
+function handleCmd(raw2){
+  const t=raw2.trim();
+  if(!t){psh('');scrl();return;}
+  hist.unshift(t);histIdx=-1;
+  psh(t);
+  const parts=t.split(/\s+/),cmd=parts[0].toLowerCase(),args=parts.slice(1).join(' ');
+  const aliases={cls:'clear',ll:'ls',dir:'ls',about:'whoami',me:'whoami',projects:'ls projects',contact:'cat contact',bio:'cat bio',cert:'certs',certifications:'certs',gh:'github'};
+  const resolved=aliases[t]||null;
+  if(resolved){const rp=resolved.split(' ');if(CMDS[rp[0]])CMDS[rp[0]](rp.slice(1).join(' '));}
+  else if(CMDS[cmd])CMDS[cmd](args);
+  else ln(`bash: ${esc(cmd)}: command not found. Try 'help'.`,'err');
+  blk();scrl();
+}
+
+inp.addEventListener('keydown',e=>{
+  if(e.key==='Enter'){const v=inp.value;inp.value='';handleCmd(v);}
+  else if(e.key==='ArrowUp'){e.preventDefault();if(histIdx<hist.length-1){histIdx++;inp.value=hist[histIdx];}}
+  else if(e.key==='ArrowDown'){e.preventDefault();if(histIdx>0){histIdx--;inp.value=hist[histIdx];}else if(histIdx===0){histIdx=-1;inp.value='';}}
+  else if(e.key==='Tab'){e.preventDefault();const v=inp.value.trim(),all=Object.keys(CMDS).concat(['sudo','man','nmap','curl']);const m=all.filter(c=>c.startsWith(v));if(m.length===1)inp.value=m[0]+' ';else if(m.length>1){psh(v);ln('  '+m.join('  '),'dim');scrl();}}
+  else if(e.key==='l'&&e.ctrlKey){e.preventDefault();CMDS.clear();}
+  else if(e.key==='c'&&e.ctrlKey){e.preventDefault();psh(inp.value+'^C');inp.value='';blk();scrl();}
+});
+document.getElementById('term-pane').addEventListener('click',()=>inp.focus());
+
+function initTerm(){
+  blk();ln('Last login: '+new Date().toUTCString(),'dim');blk();
+  ln('  GabbarOS 2.4 LTS — Portfolio Shell','hi');
+  ln("  Type 'help' for commands  |  Use UI panel on the right  |  Drag divider to resize",'dim');
+  blk();sep();blk();
+  inp.focus();
+}
+
+// ─── MATRIX ─────────────────────────────────────────────────────
+(()=>{
+  const c=document.getElementById('mx');
+  const ctx=c.getContext('2d');
+  const resize=()=>{c.width=window.innerWidth;c.height=window.innerHeight;};
+  resize();window.addEventListener('resize',resize);
+  const cols=()=>Math.floor(c.width/16);
+  let drops=Array.from({length:cols()},()=>Math.random()*c.height/16|0);
+  window.addEventListener('resize',()=>{drops=Array.from({length:cols()},()=>0);});
+  const chars='アイウエカキクケコ01234567ABCDEF!@#$%^&*';
+  setInterval(()=>{
+    ctx.fillStyle='rgba(0,0,0,0.05)';ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle='#00ff41';ctx.font='13px IBM Plex Mono';
+    for(let i=0;i<drops.length;i++){
+      ctx.fillText(chars[Math.random()*chars.length|0],i*16,drops[i]*16);
+      if(drops[i]*16>c.height&&Math.random()>.975)drops[i]=0;
+      drops[i]++;
+    }
+  },55);
+})();
+
+runBoot();
+</script>
+</body>
+</html>
